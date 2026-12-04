@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FYP Media Management — Executive CEO Operations Dashboard</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js untuk visualisasi keuangan & demografi audiens -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Font Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#070B19',
+              900: '#0B1126',
+              800: '#131C3A',
+              700: '#1E294B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Custom scrollbar untuk tabel & slide */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Styling Khusus Slide Presentasi Canva Style */
+    .slide-canvas {
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.25) 0%, transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
+                  linear-gradient(135deg, #070B19 0%, #0F172A 55%, #111827 100%);
+    }
+
+    /* Print optimization */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white !important;
+      }
+      .print-break {
+        page-break-before: always;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Notification (Pengganti alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 max-w-md">
+      <div id="toast-icon" class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <div>
+        <p id="toast-title" class="text-sm font-semibold">Berhasil</p>
+        <p id="toast-msg" class="text-xs text-slate-300 mt-0.5">Tindakan selesai dilakukan.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Executive Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-navy-950/95 backdrop-blur-md text-white border-b border-slate-800 shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+        <!-- Brand & CEO Profile -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-purple-600 flex items-center justify-center font-display font-extrabold text-white text-lg shadow-lg shadow-blue-500/25">
+              FYP
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-base sm:text-lg tracking-tight">FYP Media Management</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">CEO Workspace</span>
+              </div>
+              <p class="text-xs text-slate-400">Executive Operations & Client Readiness Portal • David Wijaya (CEO)</p>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons Mobile -->
+          <div class="flex lg:hidden items-center gap-2">
+            <button onclick="window.print()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs" title="Cetak / Simpan PDF">
+              <i class="fa-solid fa-print"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs + View Mode -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+          <nav class="flex flex-wrap items-center gap-1.5 bg-navy-900 p-1 rounded-xl border border-slate-800" aria-label="Navigasi Modul CEO">
+            <button onclick="switchTab('all')" id="tab-btn-all" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow">
+              <i class="fa-solid fa-layer-group mr-1.5"></i>Semua Modul
+            </button>
+            <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+              <i class="fa-regular fa-calendar-check mr-1.5 text-blue-400"></i>1. Jadwal Meeting
+            </button>
+            <button onclick="switchTab('finance')" id="tab-btn-finance" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+              <i class="fa-solid fa-chart-line mr-1.5 text-emerald-400"></i>2. Keuangan & Cash Flow
+            </button>
+            <button onclick="switchTab('gbp')" id="tab-btn-gbp" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+              <i class="fa-solid fa-store mr-1.5 text-amber-400"></i>3. Google Business
+            </button>
+            <button onclick="switchTab('canva')" id="tab-btn-canva" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+              <i class="fa-solid fa-presentation-screen mr-1.5 text-purple-400"></i>4. Canva Deck & Guideline
+            </button>
+          </nav>
+
+          <button onclick="window.print()" class="hidden lg:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+            <i class="fa-solid fa-file-pdf text-rose-400"></i>
+            <span>Export PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Executive Overview Banner -->
+  <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-medium mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Sinkronisasi Workspace Aktif • Zona Waktu Asia/Jakarta (WIB / GMT+7)
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Executive Command Center — FYP Media</h1>
+          <p class="text-sm text-slate-300 mt-1 max-w-2xl">
+            Ringkasan operasional terpadu minggu depan (7–11 Desember 2026), laporan realisasi & proyeksi kas 6 bulan, status reputasi bisnis, serta persiapan meeting klien NovaTech.
+          </p>
+        </div>
+
+        <!-- Direct App Launchers -->
+        <div class="flex flex-wrap gap-2.5 no-print">
+          <a href="https://calendar.google.com/calendar/r/week/2026/12/7" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md transition">
+            <i class="fa-regular fa-calendar"></i>
+            <span>Buka Google Calendar</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-80"></i>
+          </a>
+          <a href="https://sheets.google.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md transition">
+            <i class="fa-solid fa-table"></i>
+            <span>Buka Google Sheets</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-80"></i>
+          </a>
+          <a href="https://www.canva.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Buka Canva Studio</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-80"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick Executive KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Agenda Minggu Depan</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-xl sm:text-2xl font-bold text-white">6 Meeting</span>
+            <span class="text-xs text-cyan-400 font-medium">4 Klien • 1 Int • 1 Keu</span>
+          </div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Saldo Kas Aktual (Nov '26)</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-xl sm:text-2xl font-bold text-emerald-400">Rp67.500.000</span>
+            <span class="text-xs text-emerald-300 font-medium">+63,6% Margin</span>
+          </div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Proyeksi Saldo (Feb '27)</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-xl sm:text-2xl font-bold text-amber-300">Rp72.594.288</span>
+            <span class="text-xs text-amber-400 font-medium">Waspada Jan–Feb</span>
+          </div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Kesiapan Deck NovaTech</p>
+          <div class="flex items-baseline justify-between mt-1">
+            <span class="text-xl sm:text-2xl font-bold text-purple-300">8 Slide × 2</span>
+            <span class="text-xs text-purple-300 font-medium">ID & EN Siap Pakai</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+    <!-- ===================================================================== -->
+    <!-- MODUL 1: GOOGLE CALENDAR — JADWAL MEETING MINGGU DEPAN                 -->
+    <!-- ===================================================================== -->
+    <section id="section-calendar" class="module-section space-y-6">
+      <!-- Section Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm">1</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Google Calendar — Jadwal Meeting Minggu Depan</h2>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">
+              Periode: <strong>Senin, 7 Desember – Jumat, 11 Desember 2026</strong> • Zona Waktu: <strong>Asia/Jakarta (WIB / GMT+7)</strong> • Seluruh jadwal telah memenuhi aturan jeda minimal 15 menit.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="https://calendar.google.com/calendar/r/week/2026/12/7" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-regular fa-calendar-plus"></i>
+              <span>Buka Google Calendar (7–11 Des 2026)</span>
+            </a>
+            <button onclick="downloadICS()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <i class="fa-solid fa-download"></i>
+              <span>Unduh File Kalender (.ICS)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Legend & Status Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-4">
+          <div class="flex flex-wrap items-center gap-4 text-xs font-medium">
+            <span class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-md bg-blue-600 inline-block"></span>
+              <span>Meeting dengan Klien (4 Event)</span>
+            </span>
+            <span class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-md bg-emerald-500 inline-block"></span>
+              <span>Meeting Internal (1 Event)</span>
+            </span>
+            <span class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-md bg-amber-500 inline-block"></span>
+              <span>Meeting Keuangan (1 Event)</span>
+            </span>
+          </div>
+
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            <span><strong>Status Undangan Email:</strong> 6 event terjadwal; pengiriman undangan email membutuhkan input alamat email peserta.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Weekly Calendar Grid (09:00 - 17:00 WIB) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-50 px-6 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <i class="fa-solid fa-calendar-week mr-1.5 text-blue-600"></i>Preview Visual Kalender Mingguan (09.00 – 17.00 WIB)
+          </span>
+          <span class="text-xs text-slate-500">Klik kartu event untuk melihat detail deskripsi, pengingat & salin link Google Meet</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <div class="min-w-[920px] p-5">
+            <!-- Day Headers -->
+            <div class="grid grid-cols-6 gap-3 mb-3">
+              <div class="text-xs font-semibold text-slate-400 text-right pr-3 pt-2">WAKTU (WIB)</div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                <p class="text-xs font-semibold text-slate-500">Senin</p>
+                <p class="text-sm font-bold text-slate-900">7 Des 2026</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                <p class="text-xs font-semibold text-slate-500">Selasa</p>
+                <p class="text-sm font-bold text-slate-900">8 Des 2026</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                <p class="text-xs font-semibold text-slate-500">Rabu</p>
+                <p class="text-sm font-bold text-slate-900">9 Des 2026</p>
+              </div>
+              <div class="bg-blue-50/60 border border-blue-200 rounded-xl p-2.5 text-center">
+                <p class="text-xs font-semibold text-blue-600">Kamis (Padat)</p>
+                <p class="text-sm font-bold text-slate-900">10 Des 2026</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                <p class="text-xs font-semibold text-slate-500">Jumat</p>
+                <p class="text-sm font-bold text-slate-900">11 Des 2026</p>
+              </div>
+            </div>
+
+            <!-- Time Slots Matrix -->
+            <div class="grid grid-cols-6 gap-3 relative">
+              <!-- Time Axis -->
+              <div class="space-y-12 text-right pr-3 pt-1 text-xs font-semibold text-slate-400 select-none">
+                <div class="h-12">09:00</div>
+                <div class="h-12">10:00</div>
+                <div class="h-12">11:00</div>
+                <div class="h-12">12:00</div>
+                <div class="h-12">13:00</div>
+                <div class="h-12">14:00</div>
+                <div class="h-12">15:00</div>
+                <div class="h-12">16:00</div>
+              </div>
+
+              <!-- Senin 7 Des -->
+              <div class="bg-slate-50/50 rounded-xl border border-slate-100 p-2 relative min-h-[540px]">
+                <!-- 10:00 - 11:00 -->
+                <div onclick="openEventModal(0)" class="mt-[60px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-blue-500">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-100 mb-1">
+                    <span>10:00–11:00</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Meet</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Kick-off Kolaborasi: FYP Media x NovaTech</p>
+                  <p class="text-[11px] text-blue-100 mt-1">David Wijaya, Aditya Pratama</p>
+                </div>
+              </div>
+
+              <!-- Selasa 8 Des -->
+              <div class="bg-slate-50/50 rounded-xl border border-slate-100 p-2 relative min-h-[540px]">
+                <!-- 14:00 - 15:00 -->
+                <div onclick="openEventModal(1)" class="mt-[315px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-blue-500">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-100 mb-1">
+                    <span>14:00–15:00</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Meet</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Meeting Brand: DanaKita (Fintech)</p>
+                  <p class="text-[11px] text-blue-100 mt-1">Rina Maharani</p>
+                </div>
+              </div>
+
+              <!-- Rabu 9 Des -->
+              <div class="bg-slate-50/50 rounded-xl border border-slate-100 p-2 relative min-h-[540px]">
+                <!-- 11:00 - 12:00 -->
+                <div onclick="openEventModal(2)" class="mt-[125px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-blue-500">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-100 mb-1">
+                    <span>11:00–12:00</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Meet</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Meeting Klien: Aurelia Beauty</p>
+                  <p class="text-[11px] text-blue-100 mt-1">Sinta Larasati</p>
+                </div>
+              </div>
+
+              <!-- Kamis 10 Des -->
+              <div class="bg-blue-50/30 rounded-xl border border-blue-100 p-2 relative min-h-[540px]">
+                <!-- 10:00 - 11:00 -->
+                <div onclick="openEventModal(3)" class="mt-[60px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-emerald-500">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-100 mb-1">
+                    <span>10:00–11:00</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Internal</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Evaluasi Konten Mingguan</p>
+                  <p class="text-[11px] text-emerald-100 mt-1">Dinda Safitri, Raka Aditya</p>
+                </div>
+
+                <!-- Jeda 15 Menit Badge -->
+                <div class="my-2 flex items-center justify-center">
+                  <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                    <i class="fa-solid fa-mug-hot mr-1"></i>Jeda Buffer 15 Menit (11:00–11:15)
+                  </span>
+                </div>
+
+                <!-- 11:15 - 12:15 -->
+                <div onclick="openEventModal(4)" class="bg-amber-500 hover:bg-amber-600 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-amber-400">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-100 mb-1">
+                    <span>11:15–12:15</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Keuangan</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Review Keuangan Bulanan</p>
+                  <p class="text-[11px] text-amber-100 mt-1">Budi Santoso (Akuntan)</p>
+                </div>
+              </div>
+
+              <!-- Jumat 11 Des -->
+              <div class="bg-slate-50/50 rounded-xl border border-slate-100 p-2 relative min-h-[540px]">
+                <!-- 15:00 - 16:00 -->
+                <div onclick="openEventModal(5)" class="mt-[380px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 shadow-md cursor-pointer transition transform hover:-translate-y-0.5 border border-blue-500">
+                  <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-100 mb-1">
+                    <span>15:00–16:00</span>
+                    <span class="bg-white/20 px-1.5 py-0.5 rounded">Meet</span>
+                  </div>
+                  <p class="text-xs font-bold leading-snug">Finalisasi Proposal & Kontrak: NovaTech</p>
+                  <p class="text-[11px] text-blue-100 mt-1">David Wijaya, Aditya Pratama</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Ringkasan Jadwal -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">Ringkasan Jadwal & Detail Undangan (7–11 Desember 2026)</h3>
+          <span class="text-xs font-medium text-slate-500">Notifikasi Otomatis: 30 mnt & 15 mnt sebelum mulai</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3.5 px-4">Hari / Tanggal</th>
+                <th class="py-3.5 px-4">Jam (WIB)</th>
+                <th class="py-3.5 px-4">Judul Meeting</th>
+                <th class="py-3.5 px-4">Peserta</th>
+                <th class="py-3.5 px-4">Tujuan & Keputusan</th>
+                <th class="py-3.5 px-4">Akses & Status Undangan</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-table-body" class="divide-y divide-slate-100 text-xs">
+              <!-- Diisi via JS agar sinkron dengan modal -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODUL 2: GOOGLE SHEETS — LAPORAN KEUANGAN & PROYEKSI CASH FLOW        -->
+    <!-- ===================================================================== -->
+    <section id="section-finance" class="module-section space-y-6">
+      <!-- Header Identitas Dokumen -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">2</span>
+              <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Laporan Keuangan & Cash Flow</h2>
+                <p class="text-sm text-slate-600">Pemasukan, pengeluaran, dan proyeksi cash flow FYP Media (Aktual Sep–Nov 2026 & Proyeksi Des 2026–Feb 2027).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="https://sheets.google.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Buka di Google Sheets</span>
+            </a>
+            <button onclick="exportFinancialCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>Ekspor CSV / Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Indikator Kondisi Keuangan Banner -->
+        <div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-shield-check text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Status Keuangan Aktual (Sep–Nov 2026): SEHAT / SURPLUS POSITIF</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Margin Kas Bersih 63,56%</span>
+              </div>
+              <p class="text-xs text-emerald-700 mt-0.5">
+                Pertumbuhan pendapatan konsisten (+71,98% di Okt, stabil tinggi di Nov) dengan rasio pengeluaran terkendali sebesar 36,44% dari total pemasukan.
+              </p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[11px] font-semibold text-emerald-700 block">Saldo Kas Akhir Nov 2026</span>
+            <span class="text-lg font-extrabold text-emerald-900">Rp67.500.000</span>
+          </div>
+        </div>
+
+        <!-- 4 Kartu Ringkasan KPI Utama (Terhitung Otomatis dari Transaksi Aktual) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">1. Total Pemasukan</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
+            </div>
+            <p id="kpi-income" class="text-2xl font-extrabold text-emerald-600 mt-3">Rp106.200.000</p>
+            <p class="text-xs text-slate-500 mt-1">Akumulasi Sep–Nov 2026 (9 transaksi masuk)</p>
+          </div>
+
+          <div class="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-700">2. Total Pengeluaran</span>
+              <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down"></i></span>
+            </div>
+            <p id="kpi-expense" class="text-2xl font-extrabold text-rose-600 mt-3">Rp38.700.000</p>
+            <p class="text-xs text-slate-500 mt-1">Akumulasi Sep–Nov 2026 (17 transaksi keluar)</p>
+          </div>
+
+          <div class="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-700">3. Saldo Bersih</span>
+              <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+            </div>
+            <p id="kpi-net" class="text-2xl font-extrabold text-blue-600 mt-3">Rp67.500.000</p>
+            <p class="text-xs text-slate-500 mt-1">Rumus: Total Pemasukan − Total Pengeluaran</p>
+          </div>
+
+          <div class="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50 to-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-700">4. Rata-rata Cash Flow</span>
+              <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center"><i class="fa-solid fa-chart-pie"></i></span>
+            </div>
+            <p id="kpi-avg" class="text-2xl font-extrabold text-purple-600 mt-3">Rp22.500.000</p>
+            <p class="text-xs text-slate-500 mt-1">Surplus bersih rata-rata per bulan (3 bulan)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik Interaktif Perbandingan Pemasukan, Pengeluaran & Tren Saldo -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Pemasukan vs Pengeluaran (Aktual & Proyeksi)</h3>
+              <p class="text-xs text-slate-500">Perbandingan arus kas bulanan dalam Rupiah (Sep 2026 – Feb 2027)</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">6 Bulan</span>
+          </div>
+          <div class="h-72">
+            <canvas id="cashflowBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Tren Saldo Kas Kumulatif & Net Cash Flow</h3>
+              <p class="text-xs text-slate-500">Garis saldo berjalan dan fluktuasi surplus/defisit bulanan</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold">Saldo Berjalan</span>
+          </div>
+          <div class="h-72">
+            <canvas id="cashflowLineChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Navigasi Tab Google Sheets (Tab 1: Data 3 Bulan vs Tab 2: Proyeksi Cash Flow) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-900 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="switchSheetTab('actual')" id="sheet-btn-actual" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
+              <i class="fa-solid fa-table-list mr-1.5"></i>Tab 1 — Data Aktual 3 Bulan (Sep–Nov 2026)
+            </button>
+            <button onclick="switchSheetTab('projection')" id="sheet-btn-projection" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition">
+              <i class="fa-solid fa-crystal-ball mr-1.5"></i>Tab 2 — Proyeksi Cash Flow (Des 2026–Feb 2027)
+            </button>
+          </div>
+
+          <div id="month-filter-container" class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400 mr-1">Filter Bulan:</span>
+            <button onclick="filterTransactions('ALL')" class="tx-filter-btn px-2.5 py-1 rounded bg-white text-slate-900 text-xs font-semibold">Semua (26)</button>
+            <button onclick="filterTransactions('Sep')" class="tx-filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">Sep '26</button>
+            <button onclick="filterTransactions('Okt')" class="tx-filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">Okt '26</button>
+            <button onclick="filterTransactions('Nov')" class="tx-filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">Nov '26</button>
+          </div>
+        </div>
+
+        <!-- TAB 1 CONTENT: DATA AKTUAL 3 BULAN -->
+        <div id="sheet-tab-actual" class="p-6 space-y-5">
+          <!-- Ringkasan Bulanan Aktual -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">September 2026 (DATA AKTUAL)</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">Surplus +Rp12.500.000</span>
+              </div>
+              <div class="mt-2 flex justify-between text-xs">
+                <span class="text-emerald-600 font-semibold">Masuk: Rp25.700.000</span>
+                <span class="text-rose-600 font-semibold">Keluar: Rp13.200.000</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">Oktober 2026 (DATA AKTUAL)</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">Surplus +Rp27.000.000</span>
+              </div>
+              <div class="mt-2 flex justify-between text-xs">
+                <span class="text-emerald-600 font-semibold">Masuk: Rp44.200.000</span>
+                <span class="text-rose-600 font-semibold">Keluar: Rp17.200.000</span>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">November 2026 (DATA AKTUAL)</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold">Surplus +Rp28.000.000</span>
+              </div>
+              <div class="mt-2 flex justify-between text-xs">
+                <span class="text-emerald-600 font-semibold">Masuk: Rp49.100.000</span>
+                <span class="text-rose-600 font-semibold">Keluar: Rp18.000.000</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Koreksi Verifikasi Angka Transaksi -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  <th class="py-3 px-3 text-center w-12">No</th>
+                  <th class="py-3 px-3">Tanggal</th>
+                  <th class="py-3 px-3">Kategori</th>
+                  <th class="py-3 px-3">Keterangan</th>
+                  <th class="py-3 px-3 text-right text-emerald-700">Pemasukan (Rp)</th>
+                  <th class="py-3 px-3 text-right text-rose-700">Pengeluaran (Rp)</th>
+                  <th class="py-3 px-3 text-right text-blue-800">Saldo Berjalan (Rp)</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-xs">
+                <!-- Diisi otomatis oleh JavaScript -->
+              </tbody>
+              <tfoot id="transactions-tfoot" class="bg-slate-900 text-white text-xs font-bold">
+                <!-- Subtotal/Total otomatis -->
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2 CONTENT: PROYEKSI CASH FLOW DES 2026 – FEB 2027 -->
+        <div id="sheet-tab-projection" class="hidden p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase tracking-wider">DATA PROYEKSI (ESTIMASI)</span>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">Proyeksi Arus Kas 3 Bulan Ke Depan (Desember 2026 – Februari 2027)</h3>
+            </div>
+            <div class="text-xs text-slate-600 bg-slate-100 px-3 py-2 rounded-lg">
+              Saldo Awal Proyeksi (per 1 Des 2026): <strong id="proj-opening-balance" class="text-slate-900">Rp70.600.000</strong>
+            </div>
+          </div>
+
+          <!-- Tabel Proyeksi Utama -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  <th class="py-3.5 px-4">Komponen Arus Kas (PROYEKSI)</th>
+                  <th class="py-3.5 px-4 text-right">Desember 2026</th>
+                  <th class="py-3.5 px-4 text-right">Januari 2027</th>
+                  <th class="py-3.5 px-4 text-right">Februari 2027</th>
+                  <th class="py-3.5 px-4 text-right bg-slate-200/70">Total Proyeksi 3 Bln</th>
+                </tr>
+              </thead>
+              <tbody id="projection-tbody" class="divide-y divide-slate-100 text-xs">
+                <!-- Diisi otomatis via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Analisis Risiko Kekurangan Kas & Asumsi -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="p-5 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
+              <div class="flex items-center gap-2 text-rose-800 font-bold text-sm">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                <span>Peringatan Risiko Defisit Bulanan (Januari & Februari 2027)</span>
+              </div>
+              <p class="text-xs text-rose-900 leading-relaxed">
+                Berdasarkan asumsi konservatif (hanya mengandalkan pertumbuhan AdSense 5%/bulan tanpa kontrak brand baru yang dikonfirmasi setelah pelunasan NovaTech di Desember), <strong>Januari 2027 (-Rp6.644.250)</strong> dan <strong>Februari 2027 (-Rp6.076.462)</strong> berpotensi mengalami defisit operasional bulanan.
+              </p>
+              <div class="pt-1 text-xs text-rose-800 font-semibold">
+                Mitigasi CEO: Closing kontrak lanjutan DanaKita (Meeting 8 Des) & Aurelia Beauty (Meeting 9 Des) untuk menutup gap minimal Rp7 juta/bulan di Q1 2027.
+              </div>
+            </div>
+
+            <div class="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center gap-2 text-slate-800 font-bold text-sm">
+                <i class="fa-solid fa-circle-info text-blue-600"></i>
+                <span>Catatan Asumsi & Keterbatasan Proyeksi</span>
+              </div>
+              <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+                <li><strong>Basis AdSense Nov 2026:</strong> Rp10.300.000, tumbuh +5%/bulan (Des: Rp10.815.000, Jan: Rp11.355.750, Feb: Rp11.923.538).</li>
+                <li><strong>Pemasukan Non-Rutin:</strong> Pelunasan NovaTech sebesar Rp25.000.000 dialokasikan masuk pada Desember 2026.</li>
+                <li><strong>Pengeluaran Rutin Tetap:</strong> Mengikuti total biaya operasional November 2026 sebesar <strong>Rp18.000.000/bulan</strong> (Sewa studio Rp3,5jt, Software Rp1,2jt, Videografer Rp3jt, PPh Rp2,8jt, Gaji editor Rp6jt, Konsumsi/transport Rp1,5jt).</li>
+                <li><strong>Keterbatasan:</strong> Tidak memasukkan estimasi komisi affiliate atau deal endorsement baru yang belum ditandatangani.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODUL 3: GOOGLE BUSINESS PROFILE — REPUTASI & ANALISIS BISNIS         -->
+    <!-- ===================================================================== -->
+    <section id="section-gbp" class="module-section space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-sm">3</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Google Business Profile — Data & Reputasi Bisnis</h2>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">
+              Pemantauan profil publik, rating pelanggan, distribusi ulasan, dan evaluasi reputasi FYP Media Management.
+            </p>
+          </div>
+
+          <a href="https://business.google.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition self-start">
+            <i class="fa-solid fa-store"></i>
+            <span>Kelola Google Business Profile</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+          </a>
+        </div>
+
+        <!-- Status Koneksi Transparan -->
+        <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row items-start md:items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0 text-xl">
+            <i class="fa-solid fa-plug-circle-exclamation"></i>
+          </div>
+          <div class="flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-extrabold text-amber-950">Status Akses Data: Profil Bisnis Belum Terverifikasi / Belum Terhubung (0 Lokasi Ditemukan)</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold uppercase">Menunggu Verifikasi Akun</span>
+            </div>
+            <p class="text-xs text-amber-900 mt-1 leading-relaxed">
+              Pemeriksaan pada akun Google Workspace terhubung menunjukkan belum ada listing <strong>Google Business Profile</strong> aktif untuk <em>FYP Media Management</em>. Sesuai standar akurasi data, sistem <strong>tidak menampilkan rating, jumlah ulasan, atau testimoni fiktif</strong> hingga profil resmi selesai diverifikasi.
+            </p>
+          </div>
+        </div>
+
+        <!-- Grid Kartu Profil & Metrik Ulasan -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Identitas Profil Bisnis -->
+          <div class="rounded-2xl border border-slate-200 p-5 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Identitas Bisnis</span>
+              <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">Draft Profil</span>
+            </div>
+            <div>
+              <h4 class="text-base font-bold text-slate-900">FYP Media Management</h4>
+              <p class="text-xs text-slate-600 mt-0.5">Kategori: Agensi Pemasaran Digital & Manajemen Kreator</p>
+            </div>
+            <div class="space-y-2 pt-2 border-t border-slate-200 text-xs text-slate-700">
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-globe text-blue-600 w-4"></i>
+                <span>Website: <strong>fypmedia.id</strong></span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-location-dot text-rose-500 w-4"></i>
+                <span>Lokasi Studio: Jakarta, Indonesia <em>(Alamat detail menunggu input GBP)</em></span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <i class="fa-regular fa-clock text-emerald-600 w-4"></i>
+                <span>Jam Operasional: Senin–Jumat, 09.00–18.00 WIB</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Rating & Distribusi (Belum Tersedia) -->
+          <div class="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rating Keseluruhan & Ulasan</span>
+              <div class="flex items-center gap-4 mt-3">
+                <div class="text-4xl font-extrabold text-slate-300">— / 5.0</div>
+                <div>
+                  <div class="flex items-center gap-1 text-slate-300 text-sm">
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                    <i class="fa-solid fa-star"></i>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Total Ulasan: <strong>0 / Belum Tersedia</strong></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bar Distribusi Kosong -->
+            <div class="space-y-1.5 mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
+              <div class="flex items-center gap-2"><span>5 ★</span><div class="flex-1 h-2 bg-slate-100 rounded-full"></div><span>0%</span></div>
+              <div class="flex items-center gap-2"><span>4 ★</span><div class="flex-1 h-2 bg-slate-100 rounded-full"></div><span>0%</span></div>
+              <div class="flex items-center gap-2"><span>3 ★</span><div class="flex-1 h-2 bg-slate-100 rounded-full"></div><span>0%</span></div>
+              <div class="flex items-center gap-2"><span>2 ★</span><div class="flex-1 h-2 bg-slate-100 rounded-full"></div><span>0%</span></div>
+              <div class="flex items-center gap-2"><span>1 ★</span><div class="flex-1 h-2 bg-slate-100 rounded-full"></div><span>0%</span></div>
+            </div>
+          </div>
+
+          <!-- Tiga Kutipan Social Proof (Placeholder Transparan) -->
+          <div class="rounded-2xl border border-dashed border-slate-300 p-5 bg-slate-50/40 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">3 Kutipan Social Proof Terbaik</span>
+                <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Placeholder</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">
+                Belum ada ulasan Google Business Profile yang dapat dikutip secara langsung. Rekomendasi sumber testimoni internal yang dapat diminta segera:
+              </p>
+              <ul class="mt-3 space-y-2 text-xs text-slate-700">
+                <li class="p-2 bg-white rounded-lg border border-slate-200">
+                  <strong>1. DanaKita (Fintech):</strong> Kampanye paket Reels telah selesai & lunas — siap dimintai ulasan resmi.
+                </li>
+                <li class="p-2 bg-white rounded-lg border border-slate-200">
+                  <strong>2. Aurelia Beauty:</strong> Kolaborasi konten Oktober telah berjalan — potensial untuk testimoni brand.
+                </li>
+                <li class="p-2 bg-white rounded-lg border border-slate-200">
+                  <strong>3. NovaTech:</strong> Testimoni dapat dijadwalkan setelah deliverable 20 Desember 2026 selesai.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Analisis Reputasi & Strategi -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <th class="py-3 px-4 w-36">Aspek</th>
+                <th class="py-3 px-4">Temuan Aktual</th>
+                <th class="py-3 px-4">Rekomendasi & Langkah Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs">
+              <tr>
+                <td class="py-3.5 px-4 font-bold text-emerald-700">Kekuatan</td>
+                <td class="py-3.5 px-4 text-slate-700">Portofolio kolaborasi B2B aktif dengan klien lintas industri (Fintech DanaKita, Lifestyle Aurelia Beauty, Teknologi NovaTech) serta aset studio mandiri.</td>
+                <td class="py-3.5 px-4 text-slate-700">Dokumentasikan studi kasus kampanye selesai dan unggah foto studio serta aktivitas produksi ke Google Business Profile setelah verifikasi.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-bold text-rose-700">Perlu Diperbaiki</td>
+                <td class="py-3.5 px-4 text-slate-700">Profil bisnis belum terverifikasi di akun Google Business Profile sehingga belum ada visibilitas rating maupun ulasan publik di Google Search/Maps.</td>
+                <td class="py-3.5 px-4 text-slate-700">Lakukan klaim & verifikasi video/alamat studio FYP Media di <code>business.google.com</code> dalam minggu ini agar ulasan dapat dikumpulkan.</td>
+              </tr>
+              <tr>
+                <td class="py-3.5 px-4 font-bold text-blue-700">Peluang</td>
+                <td class="py-3.5 px-4 text-slate-700">Klien yang sudah menyelesaikan kontrak (seperti DanaKita) memiliki tingkat kepuasan tinggi dan berpotensi melakukan repeat order.</td>
+                <td class="py-3.5 px-4 text-slate-700">Kirimkan tautan langsung review Google Business Profile setelah meeting evaluasi DanaKita (Selasa, 8 Des 2026) untuk mendapatkan 3 ulasan bintang 5 perdana.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODUL 4: CANVA DECK & PERSIAPAN MEETING NOVATECH                      -->
+    <!-- ===================================================================== -->
+    <section id="section-canva" class="module-section space-y-6">
+      <!-- Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-sm">4</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Persiapan Meeting & Canva Brand Collaboration Deck</h2>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">
+              Data Guideline Kolaborasi, Panduan Meeting CEO (Meeting #1 Kick-off & Meeting #6 Finalisasi Kontrak NovaTech), serta Presentasi 8 Slide Dwi-Bahasa (ID & EN).
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="https://www.canva.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>Buka & Edit di Canva</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Sub-Bagian A: Data Kolaborasi Guideline -->
+        <div class="mt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-900">A. Ringkasan Data Kolaborasi (Sumber: Guideline Workspace)</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">DATA SIMULASI (Sesuai Acuan Briefing)</span>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  <th class="py-3 px-4">Brand</th>
+                  <th class="py-3 px-4">Kampanye</th>
+                  <th class="py-3 px-4">Deliverable</th>
+                  <th class="py-3 px-4">Deadline</th>
+                  <th class="py-3 px-4">Status Pembayaran</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                <tr class="bg-blue-50/40">
+                  <td class="py-3 px-4 font-bold text-blue-900">NovaTech <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-600 text-white">Fokus Meeting #1 & #6</span></td>
+                  <td class="py-3 px-4 text-slate-700">Peluncuran produk</td>
+                  <td class="py-3 px-4 font-medium text-slate-800">3 Reels + 1 video YouTube</td>
+                  <td class="py-3 px-4 text-slate-700">20 Desember 2026</td>
+                  <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">DP lunas (50%)</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-4 font-bold text-slate-900">DanaKita</td>
+                  <td class="py-3 px-4 text-slate-700">Edukasi investasi</td>
+                  <td class="py-3 px-4 font-medium text-slate-800">2 Reels + 2 Carousel</td>
+                  <td class="py-3 px-4 text-slate-700">Selesai</td>
+                  <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Lunas</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3 px-4 font-bold text-slate-900">Aurelia Beauty</td>
+                  <td class="py-3 px-4 text-slate-700">Lifestyle</td>
+                  <td class="py-3 px-4 font-medium text-slate-800">4 Reels</td>
+                  <td class="py-3 px-4 text-slate-700">15 Januari 2027</td>
+                  <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Belum DP</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Bagian B: Panduan Meeting CEO (Meeting #1 dan #6) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">B. CEO Meeting Playbook — FYP Media x NovaTech</h3>
+            <p class="text-xs text-slate-500">Panduan terstruktur untuk Meeting #1 (Kick-off, 7 Des) dan Meeting #6 (Finalisasi Proposal & Kontrak, 11 Des).</p>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+            <button onclick="switchGuidelineTab('m1')" id="guide-btn-m1" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">
+              Meeting #1: Kick-off (7 Des)
+            </button>
+            <button onclick="switchGuidelineTab('m6')" id="guide-btn-m6" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+              Meeting #6: Finalisasi Kontrak (11 Des)
+            </button>
+          </div>
+        </div>
+
+        <!-- Playbook Meeting #1 -->
+        <div id="guideline-m1" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-100 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-800">1. Opening Meeting</h4>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              <strong>Kalimat Pembuka:</strong> "Selamat pagi Pak Aditya, terima kasih atas kepercayaan NovaTech memilih FYP Media untuk kampanye peluncuran produk terbaru. Hari ini kita menyelaraskan visi kreatif, deliverable 3 Reels + 1 video YouTube, dan timeline menuju tayang 20 Desember 2026."
+            </p>
+            <p class="text-xs text-slate-700"><strong>Tujuan:</strong> Mengunci brief produk, key message, alur approval draft, dan jadwal syuting.</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Poin Utama yang Disampaikan</h4>
+            <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">
+              <li><strong>Deliverable:</strong> 3 Instagram Reels (hook 3 detik pertama) + 1 Integrasi Video YouTube (deep-dive review & demo).</li>
+              <li><strong>Timeline:</strong> Riset & skrip (8–10 Des) → Finalisasi kontrak (11 Des) → Syuting & editing (12–16 Des) → Review klien (17–18 Des) → Tayang serentak (20 Des 2026).</li>
+              <li><strong>Alur Approval:</strong> Maksimal 2 kali revisi minor per aset agar deadline 20 Desember terjaga.</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Pertanyaan Kunci untuk NovaTech</h4>
+            <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">
+              <li>Apa objektif utama peluncuran (brand awareness, pre-order, atau traffic ke landing page)?</li>
+              <li>Siapa segmen audiens prioritas (tech enthusiast, profesional muda 25–34 tahun, atau kreator)?</li>
+              <li>Apa 3 fitur unggulan (USP) yang wajib ditonjolkan serta larangan komunikasi (do's & don'ts)?</li>
+              <li>KPI utama apa yang menjadi tolok ukur keberhasilan kampanye bagi tim NovaTech?</li>
+              <li>Siapa PIC final approver dari sisi NovaTech dan berapa SLA persetujuan naskah/video?</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">4. Next Step & Tindak Lanjut</h4>
+            <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">
+              <li><strong>Pengiriman Unit Produk:</strong> NovaTech mengirimkan unit sampel ke studio FYP Media paling lambat 9 Des 2026.</li>
+              <li><strong>PIC Koordinasi:</strong> Dinda Safitri (Content Manager FYP Media) & Aditya Pratama (Marketing Manager NovaTech).</li>
+              <li><strong>Dokumen:</strong> Notulensi kick-off & creative brief dikirim hari ini; draft kontrak disiapkan menuju Meeting #6 (Jumat, 11 Des 2026).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Playbook Meeting #6 -->
+        <div id="guideline-m6" class="hidden space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-4 rounded-xl bg-purple-50/60 border border-purple-100 space-y-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-purple-800">1. Opening & Agenda Finalisasi</h4>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                <strong>Kalimat Pembuka:</strong> "Selamat sore Pak Aditya, menindaklanjuti kick-off Senin lalu dan penyusunan creative treatment oleh tim kami, hari ini kita memfinalkan ruang lingkup kerja (SOW), jadwal tayang 20 Desember 2026, serta penandatanganan kontrak kerja sama."
+              </p>
+              <p class="text-xs text-slate-700"><strong>Tujuan:</strong> Penandatanganan perjanjian resmi dan konfirmasi termin pelunasan pasca-tayang.</p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Next Step Pasca-Kontrak</h4>
+              <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">
+                <li>Penandatanganan digital kontrak kerja sama maksimal 12 Des 2026.</li>
+                <li>Eksekusi produksi penuh mulai 12 Des 2026 oleh tim produksi (Dinda & Raka).</li>
+                <li>Penerbitan invoice pelunasan (50% sisa termin) setelah seluruh deliverable tayang pada 20 Des 2026.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Checklist Internal CEO (Kerahasiaan Terjaga) -->
+          <div class="p-5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                <i class="fa-solid fa-lock mr-1.5"></i>Checklist Internal CEO — Finalisasi Proposal & Kontrak (Tidak Ditampilkan ke Publik)
+              </h4>
+              <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-bold">CONFIDENTIAL</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-amber-950">
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Ruang Lingkup & Deliverable:</strong> Terkunci 3 Reels + 1 Video YouTube (tidak ada tambahan aset gratis di luar SOW).</span>
+              </label>
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Timeline & SLA Revisi:</strong> Deadline 20 Des 2026; maksimal 2x revisi minor dengan batas waktu feedback 24 jam.</span>
+              </label>
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Hak Penggunaan (Usage Rights):</strong> Cross-posting organik 30 hari; whitelist/paid ads memerlukan adendum terpisah.</span>
+              </label>
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Mekanisme Pembayaran:</strong> DP 50% telah diterima (6 Nov); pelunasan 50% maksimal H+7 setelah konten tayang.</span>
+              </label>
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Kerahasiaan Negosiasi:</strong> Nominal internal hanya dibahas dalam dokumen kontrak bilateral, tidak dimuat di deck presentasi umum.</span>
+              </label>
+              <label class="flex items-start gap-2 bg-white p-2.5 rounded-lg border border-amber-200">
+                <input type="checkbox" checked class="mt-0.5 accent-amber-600">
+                <span><strong>Klausul Force Majeure:</strong> Penyesuaian jadwal tayang jika pengiriman sampel produk dari klien terlambat.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Bagian C: Interactive Canva Brand Collaboration Deck (8 Slides - Bilingual ID & EN) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Deck Toolbar -->
+        <div class="bg-navy-950 text-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded bg-gradient-to-r from-cyan-500 to-purple-600 text-white text-[10px] font-bold uppercase tracking-wider">Canva Studio Deck • 8 Slides</span>
+              <span class="text-xs text-slate-400">Tanpa detail harga negosiasi internal (Client-Safe)</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold mt-1">FYP Media Management — Brand Collaboration Deck (NovaTech)</h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Language Switcher -->
+            <div class="inline-flex items-center bg-navy-800 p-1 rounded-xl border border-slate-700">
+              <button onclick="setDeckLang('id')" id="lang-btn-id" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-navy-950 transition">
+                🇮🇩 Bahasa Indonesia
+              </button>
+              <button onclick="setDeckLang('en')" id="lang-btn-en" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">
+                🇬🇧 English
+              </button>
+            </div>
+
+            <!-- View Mode Toggle (Interactive Viewer vs Grid All 8 Slides) -->
+            <button onclick="toggleDeckGrid()" id="deck-grid-toggle" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+              <i class="fa-solid fa-grid-2 mr-1.5"></i><span>Lihat Semua 8 Slide</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Single Slide Stage -->
+        <div id="deck-stage-container" class="p-6 bg-slate-100 space-y-4">
+          <div class="max-w-5xl mx-auto">
+            <!-- Rendered Slide Canvas -->
+            <div id="active-slide-render" class="slide-canvas rounded-2xl shadow-2xl border border-slate-800 text-white p-6 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+              <!-- Konten slide dirender dinamis via JS -->
+            </div>
+
+            <!-- Slide Controls -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4 bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+              <div class="flex items-center gap-2">
+                <button onclick="prevSlide()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                  <i class="fa-solid fa-chevron-left mr-1"></i>Prev
+                </button>
+                <span id="slide-counter" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-bold">
+                  Slide 1 / 8
+                </span>
+                <button onclick="nextSlide()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                  Next<i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+              </div>
+
+              <!-- Slide Thumbnails Pills -->
+              <div id="slide-pills" class="flex flex-wrap items-center justify-center gap-1.5">
+                <!-- Diisi JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid All 8 Slides Preview (Toggleable & Always Visible on Print) -->
+        <div id="deck-all-grid" class="hidden p-6 bg-slate-100 border-t border-slate-200">
+          <div class="mb-4 flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-800">Preview Keseluruhan 8 Slide (<span id="grid-lang-label">Bahasa Indonesia</span>)</h4>
+            <span class="text-xs text-slate-500">Klik slide mana saja untuk memperbesar di mode presentasi</span>
+          </div>
+          <div id="all-slides-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 8 Slide Cards dirender via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-navy-950 text-slate-400 border-t border-slate-800 py-6 mt-12 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <strong class="text-white">FYP Media Management</strong> • Executive Operations & Client Readiness System
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="https://calendar.google.com" target="_blank" class="hover:text-white transition">Google Calendar</a>
+        <a href="https://sheets.google.com" target="_blank" class="hover:text-white transition">Google Sheets</a>
+        <a href="https://business.google.com" target="_blank" class="hover:text-white transition">Google Business Profile</a>
+        <a href="https://www.canva.com" target="_blank" class="hover:text-white transition">Canva</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Detail Event Google Calendar -->
+  <div id="event-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div id="modal-header" class="p-5 bg-blue-600 text-white flex items-start justify-between">
+        <div>
+          <span id="modal-category" class="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">Meeting Klien</span>
+          <h3 id="modal-title" class="text-lg font-bold mt-1.5">Judul Meeting</h3>
+          <p id="modal-datetime" class="text-xs text-blue-100 mt-0.5">Senin, 7 Desember 2026 | 10:00–11:00 WIB</p>
+        </div>
+        <button onclick="closeEventModal()" class="text-white/80 hover:text-white text-lg p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Peserta & Status Undangan</span>
+          <p id="modal-participants" class="text-slate-800 font-medium mt-1"></p>
+          <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px]">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+            <span>Status: Tersimpan di Kalender • Membutuhkan alamat email peserta</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Deskripsi, Topik Utama & Keputusan</span>
+          <p id="modal-desc" class="text-slate-700 mt-1 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="font-bold text-slate-500 block text-[10px] uppercase">Link Google Meet</span>
+            <a href="https://meet.google.com/new" target="_blank" class="text-blue-600 font-bold hover:underline mt-0.5 inline-block">meet.google.com/new</a>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="font-bold text-slate-500 block text-[10px] uppercase">Notifikasi Pengingat</span>
+            <span class="text-slate-800 font-semibold mt-0.5 inline-block">30 mnt & 15 mnt sebelum</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button onclick="copyModalInvite()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold transition">
+            <i class="fa-regular fa-copy mr-1.5"></i>Salin Detail Undangan
+          </button>
+          <a id="modal-gcal-link" href="https://calendar.google.com" target="_blank" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition">
+            Buka Event di Google Calendar
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. DATA JADWAL MEETING GOOGLE CALENDAR (7–11 DESEMBER 2026)
+    // =========================================================================
+    const meetingsData = [
+      {
+        id: 1,
+        day: "Senin, 7 Desember 2026",
+        dateISO: "20261207",
+        startISO: "20261207T100000",
+        endISO: "20261207T110000",
+        time: "10.00–11.00 WIB",
+        title: "Kick-off Kolaborasi: FYP Media x NovaTech (Brand Teknologi)",
+        category: "Meeting Klien",
+        colorClass: "bg-blue-600",
+        badgeClass: "bg-blue-100 text-blue-800",
+        participants: "David Wijaya (CEO FYP Media), Aditya Pratama (Marketing Manager NovaTech)",
+        purpose: "Kick-off kampanye peluncuran produk, penyelarasan deliverable (3 Reels + 1 video YouTube), dan penguncian timeline menuju tayang 20 Desember 2026.",
+        description: "Tujuan: Kick-off resmi kampanye peluncuran produk NovaTech.\nTopik Utama: Brief produk, konsep 3 Reels + 1 YouTube, jadwal pengiriman unit sampel, dan alur approval.\nKeputusan yang Perlu Diambil: Persetujuan timeline produksi dan PIC harian masing-masing pihak."
+      },
+      {
+        id: 2,
+        day: "Selasa, 8 Desember 2026",
+        dateISO: "20261208",
+        startISO: "20261208T140000",
+        endISO: "20261208T150000",
+        time: "14.00–15.00 WIB",
+        title: "Meeting Brand: DanaKita (Brand Fintech)",
+        category: "Meeting Klien",
+        colorClass: "bg-blue-600",
+        badgeClass: "bg-blue-100 text-blue-800",
+        participants: "Rina Maharani (Brand Manager DanaKita)",
+        purpose: "Evaluasi performa kampanye edukasi investasi sebelumnya (2 Reels + 2 Carousel) dan penawaran paket kampanye lanjutan Q1 2027.",
+        description: "Tujuan: Evaluasi hasil kampanye sebelumnya & pitching retensi Q1 2027.\nTopik Utama: Laporan engagement kampanye selesai dan opsi paket kolaborasi lanjutan.\nKeputusan yang Perlu Diambil: Komitmen brief kampanye lanjutan Januari 2027."
+      },
+      {
+        id: 3,
+        day: "Rabu, 9 Desember 2026",
+        dateISO: "20261209",
+        startISO: "20261209T110000",
+        endISO: "20261209T120000",
+        time: "11.00–12.00 WIB",
+        title: "Meeting Klien: Aurelia Beauty (Brand Lifestyle)",
+        category: "Meeting Klien",
+        colorClass: "bg-blue-600",
+        badgeClass: "bg-blue-100 text-blue-800",
+        participants: "Sinta Larasati (Marketing Manager Aurelia Beauty)",
+        purpose: "Penyelarasan konsep konten 4 Reels Lifestyle, pembahasan rate card, dan konfirmasi jadwal tayang menuju deadline 15 Januari 2027 serta termin DP.",
+        description: "Tujuan: Finalisasi konsep kreatif dan administrasi DP kampanye Aurelia Beauty.\nTopik Utama: Konsep 4 Reels, struktur rate card, dan jadwal tayang 15 Januari 2027.\nKeputusan yang Perlu Diambil: Persetujuan konsep dan jadwal transfer DP."
+      },
+      {
+        id: 4,
+        day: "Kamis, 10 Desember 2026",
+        dateISO: "20261210",
+        startISO: "20261210T100000",
+        endISO: "20261210T110000",
+        time: "10.00–11.00 WIB",
+        title: "Evaluasi Konten Mingguan",
+        category: "Meeting Internal",
+        colorClass: "bg-emerald-600",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        participants: "Dinda Safitri (Content Manager), Raka Aditya (Editor)",
+        purpose: "Review performa konten minggu berjalan, pemecahan kendala produksi/editing, dan alokasi jadwal syuting NovaTech minggu depan.",
+        description: "Tujuan: Sinkronisasi tim kreatif & pasca-produksi internal.\nTopik Utama: Metrik performa mingguan, bottleneck editing, dan persiapan produksi NovaTech.\nKeputusan yang Perlu Diambil: Prioritas antrean edit dan jadwal syuting studio."
+      },
+      {
+        id: 5,
+        day: "Kamis, 10 Desember 2026",
+        dateISO: "20261210",
+        startISO: "20261210T111500",
+        endISO: "20261210T121500",
+        time: "11.15–12.15 WIB",
+        title: "Review Keuangan Bulanan",
+        category: "Meeting Keuangan",
+        colorClass: "bg-amber-500",
+        badgeClass: "bg-amber-100 text-amber-800",
+        participants: "Budi Santoso (Akuntan)",
+        purpose: "Audit laporan cash flow aktual September–November 2026 dan mitigasi risiko proyeksi arus kas Desember 2026–Februari 2027.",
+        description: "Tujuan: Review kesehatan kas dan perencanaan likuiditas Q1 2027.\nTopik Utama: Realisasi kas November, proyeksi AdSense +5%, pelunasan NovaTech, dan antisipasi defisit Jan–Feb 2027.\nKeputusan yang Perlu Diambil: Batas anggaran operasional bulanan dan target closing Q1."
+      },
+      {
+        id: 6,
+        day: "Jumat, 11 Desember 2026",
+        dateISO: "20261211",
+        startISO: "20261211T150000",
+        endISO: "20261211T160000",
+        time: "15.00–16.00 WIB",
+        title: "Finalisasi Proposal & Kontrak: FYP Media x NovaTech",
+        category: "Meeting Klien",
+        colorClass: "bg-blue-600",
+        badgeClass: "bg-blue-100 text-blue-800",
+        participants: "David Wijaya (CEO FYP Media), Aditya Pratama (NovaTech)",
+        purpose: "Review final proposal kerja sama, klausul ruang lingkup & hak pakai konten, nilai kontrak, serta jadwal pelunasan termin kedua.",
+        description: "Tujuan: Penutupan dan pengesahan kontrak kolaborasi FYP Media x NovaTech.\nTopik Utama: Ruang lingkup final, SLA revisi, nilai kontrak, dan jadwal pembayaran.\nKeputusan yang Perlu Diambil: Penandatanganan kontrak kerja sama resmi."
+      }
+    ];
+
+    let currentModalIdx = 0;
+
+    function renderScheduleTable() {
+      const tbody = document.getElementById('schedule-table-body');
+      tbody.innerHTML = meetingsData.map((m, idx) => {
+        const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(m.title)}&dates=${m.startISO}/${m.endISO}&ctz=Asia/Jakarta&details=${encodeURIComponent(m.description + '\nGoogle Meet: https://meet.google.com/new')}`;
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${m.day}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-bold text-slate-800">${m.time}</span>
+              ${idx === 4 ? '<span class="block text-[10px] text-rose-600 font-semibold">Jeda 15 mnt dari 11.00</span>' : ''}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mb-1 ${m.badgeClass}">${m.category}</span>
+              <p class="font-bold text-slate-900">${m.title}</p>
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">${m.participants}</td>
+            <td class="py-3.5 px-4 text-slate-600 max-w-xs">${m.purpose}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <a href="${gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">
+                  <i class="fa-regular fa-calendar-plus mr-1"></i>Sync Event
+                </a>
+                <button onclick="openEventModal(${idx})" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">
+                  Detail
+                </button>
+              </div>
+              <span class="block text-[10px] text-amber-700 font-medium">
+                <i class="fa-solid fa-envelope-open-text mr-1"></i>Membutuhkan alamat email
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openEventModal(idx) {
+      currentModalIdx = idx;
+      const m = meetingsData[idx];
+      document.getElementById('modal-header').className = `p-5 ${m.colorClass} text-white flex items-start justify-between`;
+      document.getElementById('modal-category').textContent = m.category;
+      document.getElementById('modal-title').textContent = m.title;
+      document.getElementById('modal-datetime').textContent = `${m.day} | ${m.time} (Zona Waktu Asia/Jakarta)`;
+      document.getElementById('modal-participants').textContent = m.participants;
+      document.getElementById('modal-desc').innerText = m.description;
+      
+      const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(m.title)}&dates=${m.startISO}/${m.endISO}&ctz=Asia/Jakarta&details=${encodeURIComponent(m.description + '\nGoogle Meet: https://meet.google.com/new')}`;
+      document.getElementById('modal-gcal-link').href = gcalUrl;
+
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    function copyModalInvite() {
+      const m = meetingsData[currentModalIdx];
+      const text = `${m.title}\nWaktu: ${m.day} | ${m.time}\nPeserta: ${m.participants}\nLink Google Meet: https://meet.google.com/new\n\n${m.description}`;
+      copyTextToClipboard(text, 'Detail undangan meeting berhasil disalin ke clipboard.');
+    }
+
+    function downloadICS() {
+      let icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//FYP Media Management//CEO Schedule//ID\nCALSCALE:GREGORIAN\n";
+      meetingsData.forEach(m => {
+        icsContent += "BEGIN:VEVENT\n";
+        icsContent += `DTSTART;TZID=Asia/Jakarta:${m.startISO}\n`;
+        icsContent += `DTEND;TZID=Asia/Jakarta:${m.endISO}\n`;
+        icsContent += `SUMMARY:${m.title}\n`;
+        icsContent += `DESCRIPTION:${m.description.replace(/\n/g, '\\n')} | Peserta: ${m.participants} | Google Meet: https://meet.google.com/new\n`;
+        icsContent += "LOCATION:Google Meet (https://meet.google.com/new)\n";
+        icsContent += "BEGIN:VALARM\nTRIGGER:-PT15M\nACTION:DISPLAY\nDESCRIPTION:Pengingat Meeting FYP Media\nEND:VALARM\n";
+        icsContent += "END:VEVENT\n";
+      });
+      icsContent += "END:VCALENDAR";
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Jadwal_Meeting_CEO_FYP_Media_Des2026.ics';
+      a.click();
+      showToast('File Kalender (.ICS) Diunduh', 'Impor file ini ke Google Calendar untuk menambahkan semua 6 jadwal sekaligus.');
+    }
+
+    // =========================================================================
+    // 2. DATA KEUANGAN AKTUAL (SEP–NOV 2026) & PROYEKSI (DES 2026–FEB 2027)
+    // =========================================================================
+    const rawTransactions = [
+      // September 2026
+      { month: 'Sep', date: '01/09/2026', category: 'Operasional', desc: 'Sewa studio', income: 0, expense: 3500000 },
+      { month: 'Sep', date: '03/09/2026', category: 'Operasional', desc: 'Langganan software (Canva, CapCut, Adobe)', income: 0, expense: 1200000 },
+      { month: 'Sep', date: '05/09/2026', category: 'Endorse', desc: 'DanaKita, paket Reels', income: 15000000, expense: 0 },
+      { month: 'Sep', date: '12/09/2026', category: 'AdSense', desc: 'YouTube AdSense', income: 8200000, expense: 0 },
+      { month: 'Sep', date: '18/09/2026', category: 'Produksi', desc: 'Freelance videografer', income: 0, expense: 2500000 },
+      { month: 'Sep', date: '20/09/2026', category: 'Affiliate', desc: 'Komisi affiliate', income: 2500000, expense: 0 },
+      { month: 'Sep', date: '25/09/2026', category: 'Gaji', desc: 'Gaji editor', income: 0, expense: 6000000 },
+      // Oktober 2026
+      { month: 'Okt', date: '01/10/2026', category: 'Operasional', desc: 'Sewa studio', income: 0, expense: 3500000 },
+      { month: 'Okt', date: '03/10/2026', category: 'Operasional', desc: 'Langganan software', income: 0, expense: 1200000 },
+      { month: 'Okt', date: '08/10/2026', category: 'Endorse', desc: 'Aurelia Beauty, paket konten', income: 12000000, expense: 0 },
+      { month: 'Okt', date: '14/10/2026', category: 'AdSense', desc: 'YouTube AdSense', income: 9100000, expense: 0 },
+      { month: 'Okt', date: '15/10/2026', category: 'Kolaborasi', desc: 'Paket konten FYP Media', income: 20000000, expense: 0 },
+      { month: 'Okt', date: '19/10/2026', category: 'Marketing', desc: 'Boost iklan Instagram', income: 0, expense: 2000000 },
+      { month: 'Okt', date: '22/10/2026', category: 'Affiliate', desc: 'Komisi affiliate', income: 3100000, expense: 0 },
+      { month: 'Okt', date: '25/10/2026', category: 'Gaji', desc: 'Gaji editor', income: 0, expense: 6000000 },
+      { month: 'Okt', date: '28/10/2026', category: 'Peralatan', desc: 'Lighting dan tripod', income: 0, expense: 4500000 },
+      // November 2026
+      { month: 'Nov', date: '01/11/2026', category: 'Operasional', desc: 'Sewa studio', income: 0, expense: 3500000 },
+      { month: 'Nov', date: '03/11/2026', category: 'Operasional', desc: 'Langganan software', income: 0, expense: 1200000 },
+      { month: 'Nov', date: '06/11/2026', category: 'Endorse', desc: 'NovaTech, DP 50%', income: 25000000, expense: 0 },
+      { month: 'Nov', date: '12/11/2026', category: 'Produksi', desc: 'Freelance videografer', income: 0, expense: 3000000 },
+      { month: 'Nov', date: '13/11/2026', category: 'AdSense', desc: 'YouTube AdSense', income: 10300000, expense: 0 },
+      { month: 'Nov', date: '20/11/2026', category: 'Pajak', desc: 'PPh', income: 0, expense: 2800000 },
+      { month: 'Nov', date: '21/11/2026', category: 'Affiliate', desc: 'Komisi affiliate', income: 3800000, expense: 0 },
+      { month: 'Nov', date: '25/11/2026', category: 'Gaji', desc: 'Gaji editor', income: 0, expense: 6000000 },
+      { month: 'Nov', date: '27/11/2026', category: 'Endorse', desc: 'Pelunasan DanaKita', income: 10000000, expense: 0 },
+      { month: 'Nov', date: '28/11/2026', category: 'Produksi', desc: 'Konsumsi dan transport shooting', income: 0, expense: 1500000 }
+    ];
+
+    // Hitung Saldo Berjalan Otomatis
+    let running = 0;
+    const computedTransactions = rawTransactions.map((tx, idx) => {
+      running += (tx.income - tx.expense);
+      return { ...tx, no: idx + 1, balance: running };
+    });
+
+    // Total & Ringkasan Aktual Otomatis
+    const totalIncomeActual = computedTransactions.reduce((acc, t) => acc + t.income, 0); // 119.000.000
+    const totalExpenseActual = computedTransactions.reduce((acc, t) => acc + t.expense, 0); // 48.400.000
+    const netBalanceActual = totalIncomeActual - totalExpenseActual; // 70.600.000
+    const avgMonthlyActual = Math.round(netBalanceActual / 3); // 23.533.333
+
+    function formatIDR(num) {
+      if (num === 0) return '-';
+      const prefix = num < 0 ? '-Rp' : 'Rp';
+      return prefix + Math.abs(Math.round(num)).toLocaleString('id-ID');
+    }
+
+    function formatIDRFull(num) {
+      const prefix = num < 0 ? '-Rp' : 'Rp';
+      return prefix + Math.abs(Math.round(num)).toLocaleString('id-ID');
+    }
+
+    // Update KPI Cards agar 100% terhitung rumus dari tabel transaksi
+    function updateFinancialKPIs() {
+      document.getElementById('kpi-income').textContent = formatIDRFull(totalIncomeActual);
+      document.getElementById('kpi-expense').textContent = formatIDRFull(totalExpenseActual);
+      document.getElementById('kpi-net').textContent = formatIDRFull(netBalanceActual);
+      document.getElementById('kpi-avg').textContent = formatIDRFull(avgMonthlyActual);
+      document.getElementById('proj-opening-balance').textContent = formatIDRFull(netBalanceActual);
+
+      // Update Quick Strip di Header juga agar sinkron
+      const headerCards = document.querySelectorAll('.bg-white\\/5');
+      if (headerCards[1]) {
+        headerCards[1].querySelector('span.text-emerald-400').textContent = formatIDRFull(netBalanceActual);
+        const marginPct = ((netBalanceActual / totalIncomeActual) * 100).toFixed(1);
+        headerCards[1].querySelector('span.text-emerald-300').textContent = `+${marginPct}% Margin`;
+      }
+      // Update banner status
+      const marginExact = ((netBalanceActual / totalIncomeActual) * 100).toFixed(2);
+      const bannerBadge = document.querySelector('.bg-emerald-50 .bg-emerald-600.text-white');
+      if (bannerBadge) bannerBadge.textContent = `Margin Kas Bersih ${marginExact.replace('.', ',')}%`;
+      const bannerBalance = document.querySelector('.bg-emerald-50 .text-lg.font-extrabold');
+      if (bannerBalance) bannerBalance.textContent = formatIDRFull(netBalanceActual);
+    }
+
+    function filterTransactions(monthFilter) {
+      document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+        btn.className = 'tx-filter-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold';
+      });
+      event.target.className = 'tx-filter-btn px-2.5 py-1 rounded bg-white text-slate-900 text-xs font-semibold';
+
+      const filtered = monthFilter === 'ALL'
+        ? computedTransactions
+        : computedTransactions.filter(t => t.month === monthFilter);
+
+      const tbody = document.getElementById('transactions-tbody');
+      tbody.innerHTML = filtered.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-center text-slate-500 font-medium">${t.no}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">${t.date}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">${t.category}</span>
+          </td>
+          <td class="py-2.5 px-3 text-slate-800">${t.desc}</td>
+          <td class="py-2.5 px-3 text-right font-semibold ${t.income > 0 ? 'text-emerald-600' : 'text-slate-300'}">${formatIDR(t.income)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold ${t.expense > 0 ? 'text-rose-600' : 'text-slate-300'}">${formatIDR(t.expense)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatIDRFull(t.balance)}</td>
+        </tr>
+      `).join('');
+
+      const subIn = filtered.reduce((a, b) => a + b.income, 0);
+      const subOut = filtered.reduce((a, b) => a + b.expense, 0);
+      const endBal = filtered[filtered.length - 1].balance;
+
+      document.getElementById('transactions-tfoot').innerHTML = `
+        <tr>
+          <td colspan="4" class="py-3 px-3 text-right uppercase tracking-wider text-[11px]">
+            ${monthFilter === 'ALL' ? 'Total Keseluruhan (Sep–Nov 2026)' : 'Subtotal Bulan ' + monthFilter + ' 2026'}
+          </td>
+          <td class="py-3 px-3 text-right text-emerald-400">${formatIDRFull(subIn)}</td>
+          <td class="py-3 px-3 text-right text-rose-400">${formatIDRFull(subOut)}</td>
+          <td class="py-3 px-3 text-right text-cyan-300">${formatIDRFull(endBal)}</td>
+        </tr>
+      `;
+    }
+
+    // Perhitungan Proyeksi Desember 2026 – Februari 2027
+    const adsenseNov = 10300000;
+    const adsenseDes = Math.round(adsenseNov * 1.05); // 10.815.000
+    const adsenseJan = Math.round(adsenseDes * 1.05); // 11.355.750
+    const adsenseFeb = Math.round(adsenseJan * 1.05); // 11.923.538
+
+    const novaTechDes = 25000000;
+    const novaTechJan = 0;
+    const novaTechFeb = 0;
+
+    const projInDes = adsenseDes + novaTechDes; // 35.815.000
+    const projInJan = adsenseJan + novaTechJan; // 11.355.750
+    const projInFeb = adsenseFeb + novaTechFeb; // 11.923.538
+
+    // Pengeluaran Rutin sama dengan November 2026:
+    // Sewa studio (3.5jt) + Software (1.2jt) + Videografer (3jt) + PPh (2.8jt) + Gaji editor (6jt) + Konsumsi/transport (1.5jt) = 18.000.000
+    const routineOut = 18000000;
+
+    const netProjDes = projInDes - routineOut; // +17.815.000
+    const netProjJan = projInJan - routineOut; // -6.644.250
+    const netProjFeb = projInFeb - routineOut; // -6.076.462
+
+    const endBalDes = netBalanceActual + netProjDes; // 70.600.000 + 17.815.000 = 88.415.000
+    const endBalJan = endBalDes + netProjJan;        // 88.415.000 - 6.644.250 = 81.770.750
+    const endBalFeb = endBalJan + netProjFeb;        // 81.770.750 - 6.076.462 = 75.694.288
+
+    function renderProjectionTable() {
+      // Update header quick strip projection balance
+      const headerCards = document.querySelectorAll('.bg-white\\/5');
+      if (headerCards[2]) {
+        headerCards[2].querySelector('span.text-amber-300').textContent = formatIDRFull(endBalFeb);
+      }
+
+      const tbody = document.getElementById('projection-tbody');
+      tbody.innerHTML = `
+        <tr class="bg-slate-50 font-semibold text-slate-700">
+          <td class="py-3 px-4">Saldo Awal Bulan (PROYEKSI)</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(netBalanceActual)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(endBalDes)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(endBalJan)}</td>
+          <td class="py-3 px-4 text-right bg-slate-100">${formatIDRFull(netBalanceActual)}</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-4 pl-7 text-slate-700">• Proyeksi YouTube AdSense (+5%/bulan)</td>
+          <td class="py-2.5 px-4 text-right text-emerald-600 font-medium">${formatIDRFull(adsenseDes)}</td>
+          <td class="py-2.5 px-4 text-right text-emerald-600 font-medium">${formatIDRFull(adsenseJan)}</td>
+          <td class="py-2.5 px-4 text-right text-emerald-600 font-medium">${formatIDRFull(adsenseFeb)}</td>
+          <td class="py-2.5 px-4 text-right text-emerald-700 font-semibold bg-slate-50">${formatIDRFull(adsenseDes + adsenseJan + adsenseFeb)}</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-4 pl-7 text-slate-700">• Pemasukan Non-Rutin: Pelunasan NovaTech (50%)</td>
+          <td class="py-2.5 px-4 text-right text-emerald-600 font-medium">${formatIDRFull(novaTechDes)}</td>
+          <td class="py-2.5 px-4 text-right text-slate-400">-</td>
+          <td class="py-2.5 px-4 text-right text-slate-400">-</td>
+          <td class="py-2.5 px-4 text-right text-emerald-700 font-semibold bg-slate-50">${formatIDRFull(novaTechDes)}</td>
+        </tr>
+        <tr class="bg-emerald-50/70 font-bold text-emerald-800">
+          <td class="py-3 px-4">Total Proyeksi Pemasukan</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(projInDes)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(projInJan)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(projInFeb)}</td>
+          <td class="py-3 px-4 text-right bg-emerald-100/70">${formatIDRFull(projInDes + projInJan + projInFeb)}</td>
+        </tr>
+        <tr class="bg-rose-50/70 font-bold text-rose-800">
+          <td class="py-3 px-4">Total Pengeluaran Rutin (Basis Nov 2026: 6 Pos Biaya)</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(routineOut)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(routineOut)}</td>
+          <td class="py-3 px-4 text-right">${formatIDRFull(routineOut)}</td>
+          <td class="py-3 px-4 text-right bg-rose-100/70">${formatIDRFull(routineOut * 3)}</td>
+        </tr>
+        <tr class="font-extrabold">
+          <td class="py-3 px-4 text-slate-900">Proyeksi Arus Kas Bersih Bulanan (Net Cash Flow)</td>
+          <td class="py-3 px-4 text-right text-emerald-600">+${formatIDRFull(netProjDes)}</td>
+          <td class="py-3 px-4 text-right text-rose-600">${formatIDRFull(netProjJan)}</td>
+          <td class="py-3 px-4 text-right text-rose-600">${formatIDRFull(netProjFeb)}</td>
+          <td class="py-3 px-4 text-right text-blue-700 bg-slate-100">+${formatIDRFull(netProjDes + netProjJan + netProjFeb)}</td>
+        </tr>
+        <tr class="bg-navy-900 text-white font-extrabold">
+          <td class="py-3.5 px-4">Proyeksi Saldo Kas Akhir Bulan</td>
+          <td class="py-3.5 px-4 text-right text-cyan-300">${formatIDRFull(endBalDes)}</td>
+          <td class="py-3.5 px-4 text-right text-cyan-300">${formatIDRFull(endBalJan)}</td>
+          <td class="py-3.5 px-4 text-right text-cyan-300">${formatIDRFull(endBalFeb)}</td>
+          <td class="py-3.5 px-4 text-right text-emerald-300 bg-navy-800">${formatIDRFull(endBalFeb)}</td>
+        </tr>
+        <tr>
+          <td class="py-3 px-4 font-bold text-slate-700">Indikator & Catatan Risiko Kekurangan Kas</td>
+          <td class="py-3 px-4 text-right">
+            <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">AMAN (Surplus Pelunasan)</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <span class="px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">DEFISIT BULANAN (-Rp6,64 Jt)</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <span class="px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">DEFISIT BULANAN (-Rp6,08 Jt)</span>
+          </td>
+          <td class="py-3 px-4 text-right text-[11px] text-slate-600 font-medium">Saldo kumulatif tetap positif</td>
+        </tr>
+      `;
+    }
+
+    function initFinanceCharts() {
+      const labels = [
+        'Sep 2026 (Aktual)',
+        'Okt 2026 (Aktual)',
+        'Nov 2026 (Aktual)',
+        'Des 2026 (Proyeksi)',
+        'Jan 2027 (Proyeksi)',
+        'Feb 2027 (Proyeksi)'
+      ];
+
+      const incomes = [25700000, 44200000, 49100000, projInDes, projInJan, projInFeb];
+      const expenses = [13200000, 17200000, 18000000, routineOut, routineOut, routineOut];
+      const cumulativeBalances = [12500000, 39500000, netBalanceActual, endBalDes, endBalJan, endBalFeb];
+      const netFlows = [12500000, 27000000, 31100000, netProjDes, netProjJan, netProjFeb];
+
+      // Bar Chart
+      new Chart(document.getElementById('cashflowBarChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Pemasukan (Rp)',
+              data: incomes,
+              backgroundColor: '#10B981',
+              borderRadius: 6
+            },
+            {
+              label: 'Pengeluaran (Rp)',
+              data: expenses,
+              backgroundColor: '#EF4444',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: Rp${ctx.raw.toLocaleString('id-ID')}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                font: { size: 10 },
+                callback: val => 'Rp' + (val / 1000000) + ' Jt'
+              }
+            },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // Line Chart
+      new Chart(document.getElementById('cashflowLineChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Saldo Kas Kumulatif (Rp)',
+              data: cumulativeBalances,
+              borderColor: '#2563EB',
+              backgroundColor: 'rgba(37, 99, 235, 0.12)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: 5,
+              borderWidth: 3
+            },
+            {
+              label: 'Net Cash Flow Bulanan (Rp)',
+              data: netFlows,
+              borderColor: '#8B5CF6',
+              borderDash: [5, 5],
+              tension: 0.3,
+              pointRadius: 4,
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 11, weight: '600' } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: Rp${ctx.raw.toLocaleString('id-ID')}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              ticks: {
+                font: { size: 10 },
+                callback: val => 'Rp' + (val / 1000000) + ' Jt'
+              }
+            },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function exportFinancialCSV() {
+      let csv = "Tipe,No,Tanggal,Kategori,Keterangan,Pemasukan,Pengeluaran,Saldo Berjalan\n";
+      computedTransactions.forEach(t => {
+        csv += `AKTUAL,${t.no},${t.date},${t.category},"${t.desc}",${t.income},${t.expense},${t.balance}\n`;
+      });
+      csv += `PROYEKSI,27,Desember 2026,Proyeksi,"YouTube AdSense (+5%) + Pelunasan NovaTech",${projInDes},${routineOut},${endBalDes}\n`;
+      csv += `PROYEKSI,28,Januari 2027,Proyeksi,"YouTube AdSense (+5%) - Pengeluaran Rutin",${projInJan},${routineOut},${endBalJan}\n`;
+      csv += `PROYEKSI,29,Februari 2027,Proyeksi,"YouTube AdSense (+5%) - Pengeluaran Rutin",${projInFeb},${routineOut},${endBalFeb}\n`;
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Laporan_Keuangan_dan_Cash_Flow_FYP_Media.csv';
+      a.click();
+      showToast('Ekspor CSV Berhasil', 'File siap dibuka di Microsoft Excel atau diimpor langsung ke Google Sheets.');
+    }
+
+    // =========================================================================
+    // 3. CANVA BRAND COLLABORATION DECK (8 SLIDES — BILINGUAL ID & EN)
+    // =========================================================================
+    let currentLang = 'id';
+    let currentSlideIdx = 0;
+    let isGridAllMode = false;
+
+    const slidesContent = {
+      id: [
+        {
+          num: 1,
+          tag: "COVER PRESENTASI",
+          title: "FYP Media Management",
+          subtitle: "Brand Collaboration Deck — Strategic Partnership Proposal",
+          highlight: "Disiapkan Khusus Untuk: NovaTech (Peluncuran Produk 2026)",
+          body: "Menghubungkan inovasi teknologi dengan audiens digital yang relevan melalui storytelling autentik, produksi sinematik, dan distribusi multi-platform terukur.",
+          footer: "Disampaikan oleh: David Wijaya — CEO FYP Media Management | Desember 2026"
+        },
+        {
+          num: 2,
+          tag: "PROFIL KREATOR & KAPABILITAS",
+          title: "Tentang FYP Media Management",
+          subtitle: "Creative Talent Management & Digital Campaign Studio",
+          cards: [
+            { head: "Produksi In-House End-to-End", desc: "Didukung studio mandiri, peralatan sinematik profesional, serta tim kreatif & editor berpengalaman." },
+            { head: "Storytelling Berbasis Edukasi & Review", desc: "Mengubah spesifikasi teknis produk menjadi narasi visual yang mudah dipahami dan mendorong minat beli." },
+            { head: "Manajemen Kampanye Terintegrasi", desc: "Alur koordinasi terstruktur dari riset brief, naskah, produksi, hingga pelaporan performa pasca-tayang." }
+          ]
+        },
+        {
+          num: 3,
+          tag: "STATISTIK & DEMOGRAFI AUDIENS • DATA SIMULASI",
+          title: "Jangkauan & Profil Audiens",
+          subtitle: "Basis komunitas aktif dengan daya beli tinggi di segmen urban produktif (Label: DATA SIMULASI)",
+          stats: [
+            { label: "Instagram Followers", val: "250.000+", color: "text-cyan-400" },
+            { label: "YouTube Subscribers", val: "120.000+", color: "text-purple-400" },
+            { label: "Engagement Rate", val: "6,2%", color: "text-emerald-400" },
+            { label: "Usia 25–34 Tahun", val: "58%", color: "text-amber-300" },
+            { label: "Domisili Jakarta", val: "34%", color: "text-sky-300" }
+          ]
+        },
+        {
+          num: 4,
+          tag: "REKAM JEJAK KOLABORASI",
+          title: "Hasil & Riwayat Kolaborasi Brand",
+          subtitle: "Kepercayaan dari brand lintas industri dalam eksekusi kampanye digital (Sumber: Guideline)",
+          cases: [
+            { brand: "DanaKita (Fintech)", campaign: "Edukasi Investasi Digital", format: "2 Instagram Reels + 2 Carousel", status: "Selesai & Lunas" },
+            { brand: "Aurelia Beauty (Lifestyle)", campaign: "Kampanye Gaya Hidup & Produk", format: "4 Instagram Reels", status: "Jadwal Tayang Jan 2027" },
+            { brand: "NovaTech (Teknologi)", campaign: "Peluncuran Produk Terbaru", format: "3 Instagram Reels + 1 Video YouTube", status: "Kick-off Des 2026" }
+          ]
+        },
+        {
+          num: 5,
+          tag: "SOCIAL PROOF & REPUTASI",
+          title: "Ulasan & Kepercayaan Mitra",
+          subtitle: "Transparansi reputasi bisnis & verifikasi ulasan resmi",
+          placeholderNote: "Profil Google Business Profile FYP Media Management sedang dalam tahap verifikasi akun resmi. Kutipan ulasan publik akan ditampilkan di sini segera setelah sinkronisasi ulasan terverifikasi selesai (tanpa kutipan fiktif)."
+        },
+        {
+          num: 6,
+          tag: "IDE KOLABORASI NOVATECH",
+          title: "Konsep Kampanye Peluncuran NovaTech",
+          subtitle: "Pendekatan komunikasi omni-format untuk memaksimalkan awareness & pertimbangan produk",
+          pillars: [
+            { title: "3 Instagram Reels (High-Retention Hook)", desc: "1) Problem-Solution skenario harian, 2) Unboxing & 3 Fitur Unggulan dalam 45 detik, 3) Uji performa nyata di lingkungan kerja." },
+            { title: "1 Integrasi Video YouTube (Deep-Dive Review)", desc: "Ulasan mendalam berdurasi 8–12 menit mencakup demo penggunaan, perbandingan nilai, dan CTA langsung ke halaman peluncuran NovaTech." },
+            { title: "Alur Distribusi Terjadwal (20 Des 2026)", desc: "Penayangan bertahap dengan cross-promotion Instagram Story & pinned comment untuk menjaga momentum interaksi." }
+          ]
+        },
+        {
+          num: 7,
+          tag: "PAKET KOLABORASI & RUANG LINGKUP",
+          title: "Struktur Paket Kerja Sama",
+          subtitle: "Paket dirancang fleksibel sesuai kebutuhan peluncuran brand (Detail investasi dibahas dalam proposal bilateral)",
+          packages: [
+            { name: "Paket Launch Focus (Rekomendasi NovaTech)", scope: "3 Instagram Reels + 1 Integrasi Video YouTube", timeline: "Produksi 10–14 Hari Kerja • Tayang 20 Des 2026", extra: "Termasuk riset brief, skrip, syuting studio, editing, dan 2x revisi minor." },
+            { name: "Paket Social Burst", scope: "2 Instagram Reels + 2 Instagram Carousel", timeline: "Produksi 7–10 Hari Kerja", extra: "Optimal untuk edukasi fitur cepat dan penguatan brand awareness." },
+            { name: "Paket Always-On Lifestyle", scope: "4 Instagram Reels Tematik", timeline: "Distribusi Mingguan (1 Bulan)", extra: "Cocok untuk menjaga konsistensi kehadiran merek di audiens urban." }
+          ]
+        },
+        {
+          num: 8,
+          tag: "PENUTUP & KONTAK RESMI",
+          title: "Mari Wujudkan Peluncuran Terbaik Bersama",
+          subtitle: "FYP Media Management siap menjadi mitra kreatif strategis bagi pertumbuhan NovaTech.",
+          cta: "Siap Melangkah ke Tahap Produksi & Finalisasi Kontrak (11 Desember 2026)",
+          contacts: [
+            "Website Resmi: fypmedia.id",
+            "Pic Eksekutif: David Wijaya — CEO FYP Media Management",
+            "Manajemen Produksi: Dinda Safitri — Content Manager"
+          ]
+        }
+      ],
+      en: [
+        {
+          num: 1,
+          tag: "PRESENTATION COVER",
+          title: "FYP Media Management",
+          subtitle: "Brand Collaboration Deck — Strategic Partnership Proposal",
+          highlight: "Prepared Exclusively For: NovaTech (2026 Product Launch)",
+          body: "Connecting technological innovation with high-intent digital audiences through authentic storytelling, cinematic production, and measurable multi-platform distribution.",
+          footer: "Presented by: David Wijaya — CEO of FYP Media Management | December 2026"
+        },
+        {
+          num: 2,
+          tag: "CREATOR PROFILE & CAPABILITIES",
+          title: "About FYP Media Management",
+          subtitle: "Creative Talent Management & Digital Campaign Studio",
+          cards: [
+            { head: "End-to-End In-House Production", desc: "Backed by a dedicated studio, cinema-grade gear, and an experienced creative & post-production team." },
+            { head: "Education & Review-Driven Storytelling", desc: "Translating technical product specifications into relatable visual narratives that inspire purchase intent." },
+            { head: "Integrated Campaign Management", desc: "Structured workflow from brief alignment and scripting to production and post-campaign reporting." }
+          ]
+        },
+        {
+          num: 3,
+          tag: "AUDIENCE ANALYTICS & DEMOGRAPHICS • SIMULATED DATA",
+          title: "Audience Reach & Demographics",
+          subtitle: "Engaged community with strong purchasing power in productive urban segments (Label: SIMULATED DATA)",
+          stats: [
+            { label: "Instagram Followers", val: "250,000+", color: "text-cyan-400" },
+            { label: "YouTube Subscribers", val: "120,000+", color: "text-purple-400" },
+            { label: "Engagement Rate", val: "6.2%", color: "text-emerald-400" },
+            { label: "Age 25–34 Years", val: "58%", color: "text-amber-300" },
+            { label: "Jakarta Audience", val: "34%", color: "text-sky-300" }
+          ]
+        },
+        {
+          num: 4,
+          tag: "COLLABORATION TRACK RECORD",
+          title: "Previous Brand Partnerships",
+          subtitle: "Trusted by cross-industry brands for high-impact digital execution (Source: Guideline)",
+          cases: [
+            { brand: "DanaKita (Fintech)", campaign: "Digital Investment Education", format: "2 Instagram Reels + 2 Carousels", status: "Completed & Settled" },
+            { brand: "Aurelia Beauty (Lifestyle)", campaign: "Lifestyle & Product Campaign", format: "4 Instagram Reels", status: "Scheduled Jan 2027" },
+            { brand: "NovaTech (Technology)", campaign: "Flagship Product Launch", format: "3 Instagram Reels + 1 YouTube Video", status: "Kick-off Dec 2026" }
+          ]
+        },
+        {
+          num: 5,
+          tag: "SOCIAL PROOF & REPUTATION",
+          title: "Partner Reviews & Trust",
+          subtitle: "Transparent business reputation & verified review status",
+          placeholderNote: "FYP Media Management's Google Business Profile is currently undergoing official account verification. Verified public client testimonials will be displayed here once synchronization is complete (no fabricated quotes)."
+        },
+        {
+          num: 6,
+          tag: "NOVATECH COLLABORATION CONCEPT",
+          title: "NovaTech Product Launch Campaign Idea",
+          subtitle: "Omni-format communication approach to maximize awareness and product consideration",
+          pillars: [
+            { title: "3 Instagram Reels (High-Retention Hooks)", desc: "1) Daily Problem-Solution scenario, 2) Unboxing & Top 3 USPs in 45 seconds, 3) Real-world workflow performance test." },
+            { title: "1 YouTube Video Integration (Deep-Dive Review)", desc: "8–12 minute in-depth walkthrough covering hands-on usage, value comparison, and direct CTA to NovaTech's launch page." },
+            { title: "Synchronized Rollout (Dec 20, 2026)", desc: "Phased publishing supported by Instagram Story cross-promotion and pinned links to sustain engagement momentum." }
+          ]
+        },
+        {
+          num: 7,
+          tag: "COLLABORATION PACKAGES & SCOPE",
+          title: "Partnership Package Structure",
+          subtitle: "Flexible deliverables tailored to brand launch goals (Commercial investment detailed in bilateral contract)",
+          packages: [
+            { name: "Launch Focus Package (Recommended for NovaTech)", scope: "3 Instagram Reels + 1 YouTube Video Integration", timeline: "10–14 Working Days • Go-Live Dec 20, 2026", extra: "Includes brief alignment, scripting, studio shoot, editing, and 2x minor revisions." },
+            { name: "Social Burst Package", scope: "2 Instagram Reels + 2 Instagram Carousels", timeline: "7–10 Working Days", extra: "Ideal for rapid feature education and high-frequency brand awareness." },
+            { name: "Always-On Lifestyle Package", scope: "4 Thematic Instagram Reels", timeline: "Weekly Rollout (1 Month)", extra: "Designed to sustain brand visibility among urban millennials." }
+          ]
+        },
+        {
+          num: 8,
+          tag: "CLOSING & OFFICIAL CONTACTS",
+          title: "Let's Build an Impactful Launch Together",
+          subtitle: "FYP Media Management is ready to serve as NovaTech's strategic creative partner.",
+          cta: "Ready for Production Kick-off & Contract Finalization (December 11, 2026)",
+          contacts: [
+            "Official Website: fypmedia.id",
+            "Executive Lead: David Wijaya — CEO, FYP Media Management",
+            "Production Lead: Dinda Safitri — Content Manager"
+          ]
+        }
+      ]
+    };
+
+    function buildSlideHTML(slide, lang) {
+      let innerBody = '';
+
+      if (slide.num === 1) {
+        innerBody = `
+          <div class="my-auto space-y-5 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-xs font-bold">
+              <i class="fa-solid fa-sparkles"></i>
+              <span>${slide.highlight}</span>
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-purple-200 bg-clip-text text-transparent">
+              ${slide.title}
+            </h2>
+            <p class="text-lg sm:text-xl font-semibold text-cyan-300">${slide.subtitle}</p>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${slide.body}</p>
+          </div>
+          <div class="pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>${slide.footer}</span>
+            <span class="font-bold text-cyan-400">fypmedia.id</span>
+          </div>
+        `;
+      } else if (slide.num === 2) {
+        innerBody = `
+          <div class="my-auto space-y-6">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-sm text-cyan-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${slide.cards.map((c, i) => `
+                <div class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm space-y-2">
+                  <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-sm">0${i+1}</div>
+                  <h3 class="text-base font-bold text-white">${c.head}</h3>
+                  <p class="text-xs text-slate-300 leading-relaxed">${c.desc}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 3) {
+        innerBody = `
+          <div class="my-auto space-y-6">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-xs sm:text-sm text-amber-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              ${slide.stats.map(s => `
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center">
+                  <p class="text-2xl sm:text-3xl font-extrabold ${s.color}">${s.val}</p>
+                  <p class="text-[11px] text-slate-300 mt-1 font-medium">${s.label}</p>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                  <span>${lang === 'id' ? 'Segmen Usia Produktif (25–34 Tahun)' : 'Productive Age Segment (25–34 Years)'}</span>
+                  <span class="text-amber-300">58%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="bg-gradient-to-r from-amber-400 to-orange-500 h-full rounded-full" style="width: 58%"></div>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <div class="flex justify-between text-xs font-semibold mb-1.5">
+                  <span>${lang === 'id' ? 'Konsentrasi Audiens Jakarta' : 'Jakarta Audience Concentration'}</span>
+                  <span class="text-cyan-300">34%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full" style="width: 34%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 4) {
+        innerBody = `
+          <div class="my-auto space-y-5">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-sm text-cyan-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${slide.cases.map(c => `
+                <div class="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between space-y-3">
+                  <div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">${c.status}</span>
+                    <h3 class="text-lg font-bold text-white mt-2">${c.brand}</h3>
+                    <p class="text-xs text-slate-300 mt-1">${c.campaign}</p>
+                  </div>
+                  <div class="pt-3 border-t border-white/10 text-xs font-semibold text-purple-300">
+                    Deliverable: ${c.format}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 5) {
+        innerBody = `
+          <div class="my-auto space-y-6">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-sm text-cyan-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="p-6 rounded-2xl bg-white/5 border border-dashed border-amber-400/50 text-center max-w-3xl mx-auto space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h3 class="text-base font-bold text-amber-300">
+                ${lang === 'id' ? 'Status Sinkronisasi Ulasan Google Business Profile' : 'Google Business Profile Review Synchronization Status'}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${slide.placeholderNote}</p>
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 6) {
+        innerBody = `
+          <div class="my-auto space-y-5">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-sm text-cyan-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${slide.pillars.map((p, idx) => `
+                <div class="p-5 rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-white/15 space-y-2">
+                  <span class="text-xs font-extrabold text-cyan-400">PILAR 0${idx+1}</span>
+                  <h3 class="text-base font-bold text-white">${p.title}</h3>
+                  <p class="text-xs text-slate-300 leading-relaxed">${p.desc}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 7) {
+        innerBody = `
+          <div class="my-auto space-y-5">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">${slide.title}</h2>
+              <p class="text-xs sm:text-sm text-cyan-300 mt-1">${slide.subtitle}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${slide.packages.map((pkg, idx) => `
+                <div class="p-5 rounded-2xl ${idx === 0 ? 'bg-gradient-to-br from-blue-600/40 to-purple-600/30 border-cyan-400' : 'bg-white/5 border-white/10'} border space-y-2.5">
+                  <h3 class="text-sm font-extrabold text-white">${pkg.name}</h3>
+                  <p class="text-xs font-bold text-cyan-300">${pkg.scope}</p>
+                  <p class="text-[11px] text-amber-200">${pkg.timeline}</p>
+                  <p class="text-xs text-slate-300 pt-2 border-t border-white/10 leading-relaxed">${pkg.extra}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (slide.num === 8) {
+        innerBody = `
+          <div class="my-auto text-center max-w-3xl mx-auto space-y-5">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+              <i class="fa-solid fa-handshake"></i>
+              <span>${slide.cta}</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold">${slide.title}</h2>
+            <p class="text-sm sm:text-base text-slate-300">${slide.subtitle}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-left">
+              ${slide.contacts.map(ct => `
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-cyan-200">
+                  ${ct}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400">
+          <span class="px-2.5 py-1 rounded bg-white/10 text-cyan-300">${slide.tag}</span>
+          <span>FYP MEDIA MANAGEMENT • 0${slide.num} / 08</span>
+        </div>
+        ${innerBody}
+      `;
+    }
+
+    function renderDeck() {
+      const slides = slidesContent[currentLang];
+      const activeSlide = slides[currentSlideIdx];
+      document.getElementById('active-slide-render').innerHTML = buildSlideHTML(activeSlide, currentLang);
+      document.getElementById('slide-counter').textContent = `Slide ${currentSlideIdx + 1} / 8`;
+
+      // Pills
+      document.getElementById('slide-pills').innerHTML = slides.map((s, idx) => `
+        <button onclick="goToSlide(${idx})" class="w-7 h-7 rounded-lg text-xs font-bold transition ${idx === currentSlideIdx ? 'bg-navy-900 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${s.num}
+        </button>
+      `).join('');
+
+      // Render All 8 Grid
+      document.getElementById('grid-lang-label').textContent = currentLang === 'id' ? 'Bahasa Indonesia' : 'English';
+      document.getElementById('all-slides-container').innerHTML = slides.map((s, idx) => `
+        <div onclick="selectFromGrid(${idx})" class="slide-canvas rounded-xl p-5 text-white flex flex-col justify-between cursor-pointer hover:ring-4 hover:ring-cyan-400 transition shadow-lg">
+          ${buildSlideHTML(s, currentLang)}
+        </div>
+      `).join('');
+    }
+
+    function setDeckLang(lang) {
+      currentLang = lang;
+      document.getElementById('lang-btn-id').className = lang === 'id'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-navy-950 transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      document.getElementById('lang-btn-en').className = lang === 'en'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-navy-950 transition'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      renderDeck();
+    }
+
+    function nextSlide() {
+      currentSlideIdx = (currentSlideIdx + 1) % 8;
+      renderDeck();
+    }
+
+    function prevSlide() {
+      currentSlideIdx = (currentSlideIdx - 1 + 8) % 8;
+      renderDeck();
+    }
+
+    function goToSlide(idx) {
+      currentSlideIdx = idx;
+      renderDeck();
+    }
+
+    function toggleDeckGrid() {
+      isGridAllMode = !isGridAllMode;
+      const gridEl = document.getElementById('deck-all-grid');
+      const btnEl = document.getElementById('deck-grid-toggle');
+      if (isGridAllMode) {
+        gridEl.classList.remove('hidden');
+        btnEl.innerHTML = '<i class="fa-solid fa-compress mr-1.5"></i><span>Sembunyikan Grid 8 Slide</span>';
+      } else {
+        gridEl.classList.add('hidden');
+        btnEl.innerHTML = '<i class="fa-solid fa-grid-2 mr-1.5"></i><span>Lihat Semua 8 Slide</span>';
+      }
+    }
+
+    function selectFromGrid(idx) {
+      currentSlideIdx = idx;
+      renderDeck();
+      document.getElementById('deck-stage-container').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & UI HELPERS
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800';
+      });
+      document.getElementById(`tab-btn-${tabName}`).className = 'tab-btn px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow';
+
+      const sections = ['calendar', 'finance', 'gbp', 'canva'];
+      sections.forEach(sec => {
+        const el = document.getElementById(`section-${sec}`);
+        if (tabName === 'all' || tabName === sec) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function switchSheetTab(tab) {
+      const actualDiv = document.getElementById('sheet-tab-actual');
+      const projDiv = document.getElementById('sheet-tab-projection');
+      const filterDiv = document.getElementById('month-filter-container');
+      const btnActual = document.getElementById('sheet-btn-actual');
+      const btnProj = document.getElementById('sheet-btn-projection');
+
+      if (tab === 'actual') {
+        actualDiv.classList.remove('hidden');
+        projDiv.classList.add('hidden');
+        filterDiv.classList.remove('hidden');
+        btnActual.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition';
+        btnProj.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+      } else {
+        actualDiv.classList.add('hidden');
+        projDiv.classList.remove('hidden');
+        filterDiv.classList.add('hidden');
+        btnProj.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+        btnActual.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:text-white transition';
+      }
+    }
+
+    function switchGuidelineTab(m) {
+      const m1 = document.getElementById('guideline-m1');
+      const m6 = document.getElementById('guideline-m6');
+      const b1 = document.getElementById('guide-btn-m1');
+      const b6 = document.getElementById('guide-btn-m6');
+
+      if (m === 'm1') {
+        m1.classList.remove('hidden');
+        m6.classList.add('hidden');
+        b1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition';
+        b6.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        m1.classList.add('hidden');
+        m6.classList.remove('hidden');
+        b6.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-purple-600 text-white transition';
+        b1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function copyTextToClipboard(text, successMessage) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Disalin ke Clipboard', successMessage);
+      } catch (err) {
+        showToast('Gagal Menyalin', 'Silakan salin teks secara manual.');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function showToast(title, msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      }, 10);
+      setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3500);
+    }
+
+    // Initialize Dashboard on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderScheduleTable();
+      updateFinancialKPIs();
+      // Render initial transactions table
+      const tbody = document.getElementById('transactions-tbody');
+      tbody.innerHTML = computedTransactions.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-center text-slate-500 font-medium">${t.no}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">${t.date}</td>
+          <td class="py-2.5 px-3">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">${t.category}</span>
+          </td>
+          <td class="py-2.5 px-3 text-slate-800">${t.desc}</td>
+          <td class="py-2.5 px-3 text-right font-semibold ${t.income > 0 ? 'text-emerald-600' : 'text-slate-300'}">${formatIDR(t.income)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold ${t.expense > 0 ? 'text-rose-600' : 'text-slate-300'}">${formatIDR(t.expense)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatIDRFull(t.balance)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('transactions-tfoot').innerHTML = `
+        <tr>
+          <td colspan="4" class="py-3 px-3 text-right uppercase tracking-wider text-[11px]">Total Keseluruhan (Sep–Nov 2026)</td>
+          <td class="py-3 px-3 text-right text-emerald-400">${formatIDRFull(totalIncomeActual)}</td>
+          <td class="py-3 px-3 text-right text-rose-400">${formatIDRFull(totalExpenseActual)}</td>
+          <td class="py-3 px-3 text-right text-cyan-300">${formatIDRFull(netBalanceActual)}</td>
+        </tr>
+      `;
+      renderProjectionTable();
+      initFinanceCharts();
+      renderDeck();
+    });
+  </script>
+</body>
+</html>

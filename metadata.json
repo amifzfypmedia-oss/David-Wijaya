@@ -1,0 +1,6 @@
+{
+  "name": "FYP Media Management — Executive CEO Operations Dashboard",
+  "description": "Executive Operations & Client Readiness Portal for FYP Media Management: weekly meeting schedule, actual & projected cash flow, Google Business Profile reputation tracking, and NovaTech collaboration deck.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
